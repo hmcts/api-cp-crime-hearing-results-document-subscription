@@ -3,6 +3,9 @@ package uk.gov.hmcts.cp.subscription;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.RequestHeader;
+import uk.gov.hmcts.cp.openapi.api.InternalApi;
+import uk.gov.hmcts.cp.openapi.api.NotificationApi;
 import uk.gov.hmcts.cp.openapi.api.SubscriptionApi;
 import uk.gov.hmcts.cp.openapi.model.ClientSubscription;
 import uk.gov.hmcts.cp.openapi.model.ClientSubscriptionRequest;
@@ -18,9 +21,11 @@ import uk.gov.hmcts.cp.openapi.model.RotateSecretRequest;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -108,6 +113,26 @@ class OpenAPISpecTest {
     }
 
     @Test
+    void every_generated_operation_should_accept_an_optional_string_correlation_id_header() {
+        final Map<Class<?>, List<String>> operations = Map.of(
+                SubscriptionApi.class, List.of("getEventTypes", "createClientSubscription", "getClientSubscription",
+                        "updateClientSubscription", "deleteClientSubscription", "rotateClientSubscriptionSecret"),
+                InternalApi.class, List.of("createNotification"),
+                NotificationApi.class, List.of("getDocument"));
+        operations.forEach((api, methodNames) -> methodNames.forEach(methodName -> {
+            final List<Parameter> correlationParams = Arrays.stream(api.getDeclaredMethods())
+                    .filter(method -> method.getName().equals(methodName))
+                    .flatMap(method -> Arrays.stream(method.getParameters()))
+                    .filter(param -> param.isAnnotationPresent(RequestHeader.class))
+                    .filter(param -> "X-Correlation-Id".equals(param.getAnnotation(RequestHeader.class).value()))
+                    .toList();
+            assertThat(correlationParams).as(api.getSimpleName() + "." + methodName).hasSize(1);
+            assertThat(correlationParams.getFirst().getType()).as(methodName).isEqualTo(String.class);
+            assertThat(correlationParams.getFirst().getAnnotation(RequestHeader.class).required()).as(methodName).isFalse();
+        }));
+    }
+
+    @Test
     void rotate_secret_request_should_have_key_id_field() throws NoSuchFieldException {
         Field keyIdField = RotateSecretRequest.class.getDeclaredField("keyId");
         assertThat(keyIdField.getType()).isEqualTo(String.class);
@@ -116,7 +141,7 @@ class OpenAPISpecTest {
     @Test
     void rotate_secret_method_should_return_hmac_credentials() throws NoSuchMethodException {
         Method method = SubscriptionApi.class.getMethod(
-                "rotateClientSubscriptionSecret", UUID.class, RotateSecretRequest.class, UUID.class);
+                "rotateClientSubscriptionSecret", UUID.class, RotateSecretRequest.class, String.class);
         ParameterizedType returnType = (ParameterizedType) method.getGenericReturnType();
         assertThat(returnType.getActualTypeArguments()[0]).isEqualTo(HmacCredentials.class);
     }
