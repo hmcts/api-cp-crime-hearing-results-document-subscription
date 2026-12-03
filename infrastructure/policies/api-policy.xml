@@ -3,7 +3,7 @@
         <base />
         <choose>
             <when condition="@(context.Request.Headers.ContainsKey(&quot;Authorization&quot;))">
-                <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Your JWT token failed CNP validation! ">
+                <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Your JWT token failed CNP validation! " output-token-variable-name="extJwt">
                     <openid-config url="https://login.microsoftonline.com/${tenant_id}/v2.0/.well-known/openid-configuration" />
                     <audiences>
                         <audience>${client_id}</audience>
@@ -31,6 +31,36 @@
                 </return-response>
             </otherwise>
         </choose>
+%{ if token_exchange ~}
+        <!-- Token exchange (shared fragment from shared-platform-services-infra): swap the validated external token for a backend token. -->
+        <set-variable name="tokenExchangeTenantId" value="${token_exchange_tenant_id}" />
+        <set-variable name="tokenExchangeAudience" value="${token_exchange_audience}" />
+%{ if length(token_exchange_client_map) > 0 ~}
+        <!-- This API's consumers: external client ID (azp) => that consumer's backend-access app. -->
+        <choose>
+%{ for ext_client_id, app_id in token_exchange_client_map ~}
+            <when condition="@(((Jwt)context.Variables[&quot;extJwt&quot;]).Claims.GetValueOrDefault(&quot;azp&quot;, &quot;&quot;) == &quot;${ext_client_id}&quot;)">
+                <set-variable name="tokenExchangeAppId" value="${app_id}" />
+            </when>
+%{ endfor ~}
+        </choose>
+%{ endif ~}
+%{ if token_exchange_reject_unmapped ~}
+        <set-variable name="tokenExchangeRejectUnmapped" value="@(true)" />
+%{ endif ~}
+        <!-- The cache policies stay here: cache-lookup-value is not supported inside a policy fragment. -->
+        <choose>
+            <when condition="@(!string.IsNullOrEmpty(context.Variables.GetValueOrDefault&lt;string&gt;(&quot;tokenExchangeAppId&quot;, &quot;&quot;)))">
+                <cache-lookup-value key="@(&quot;token-exchange-${token_exchange_tenant_id}-&quot; + (string)context.Variables[&quot;tokenExchangeAppId&quot;] + &quot;-${token_exchange_audience}&quot;)" variable-name="tokenExchangeToken" />
+            </when>
+        </choose>
+        <include-fragment fragment-id="token-exchange" />
+        <choose>
+            <when condition="@(context.Variables.ContainsKey(&quot;tokenExchangeCacheSeconds&quot;))">
+                <cache-store-value key="@(&quot;token-exchange-${token_exchange_tenant_id}-&quot; + (string)context.Variables[&quot;tokenExchangeAppId&quot;] + &quot;-${token_exchange_audience}&quot;)" value="@((string)context.Variables[&quot;tokenExchangeToken&quot;])" duration="@((int)context.Variables[&quot;tokenExchangeCacheSeconds&quot;])" />
+            </when>
+        </choose>
+%{ endif ~}
         <rate-limit-by-key calls="30" renewal-period="60" counter-key="@((context.Subscription?.Key ?? context.Request.IpAddress) + &quot;:hrds&quot;)" />
         <quota-by-key calls="500" renewal-period="86400" counter-key="@((context.Subscription?.Key ?? context.Request.IpAddress) + &quot;:hrds&quot;)" />
     </inbound>

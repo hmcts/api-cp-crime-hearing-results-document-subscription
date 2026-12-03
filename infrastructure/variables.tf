@@ -91,3 +91,31 @@ variable "apis" {
     api_type              = optional(string, "http")
   }))
 }
+
+variable "token_exchange" {
+  description = <<-EOT
+    When set, the API policy includes APIM's shared token-exchange fragment (shared-platform-services-infra),
+    which swaps the validated external token for a token from the backend's tenant before calling the backend.
+    APIM's identity lives in that fragment; this API's tenant, audience and consumers are set here.
+  EOT
+  type = object({
+    # Tenant that issues the backend token.
+    tenant_id = string
+    # Client ID of the backend API's app; the token is requested for "<audience>/.default".
+    audience = string
+    # This API's consumers: external client ID (the token's azp) => that consumer's backend-access app client ID.
+    client_map = optional(map(string), {})
+    # true: a consumer missing from client_map gets 403. false: its request is forwarded unchanged,
+    # with the external token.
+    reject_unmapped = optional(bool, false)
+  })
+  default = null
+
+  validation {
+    condition = var.token_exchange == null || alltrue(concat(
+      [for id in [try(var.token_exchange.tenant_id, ""), try(var.token_exchange.audience, "")] : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id))],
+      [for k, v in try(var.token_exchange.client_map, {}) : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", k)) && can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", v))]
+    ))
+    error_message = "token_exchange tenant_id, audience and every client_map key and value must be lower-case GUIDs."
+  }
+}
