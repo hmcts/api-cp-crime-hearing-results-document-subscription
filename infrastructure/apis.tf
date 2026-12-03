@@ -60,6 +60,13 @@ resource "azurerm_api_management_api_policy" "api_policy" {
   xml_content = templatefile("${path.module}/policies/api-policy.xml", {
     tenant_id = var.entra_tenant_id
     client_id = var.entra_client_id
+
+    # Token exchange through the shared token-exchange fragment (see variables.tf). Off when null.
+    token_exchange                 = var.token_exchange != null
+    token_exchange_tenant_id       = try(var.token_exchange.tenant_id, "")
+    token_exchange_audience        = try(var.token_exchange.audience, "")
+    token_exchange_client_map      = try(var.token_exchange.client_map, {})
+    token_exchange_reject_unmapped = try(var.token_exchange.reject_unmapped, false)
   })
 
   depends_on = [module.apis]
