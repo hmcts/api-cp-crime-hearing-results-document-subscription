@@ -24,6 +24,9 @@
             <otherwise>
                 <return-response>
                     <set-status code="401" reason="Unauthorized" />
+                    <set-header name="X-Correlation-Id" exists-action="override">
+                        <value>@(context.Request.Headers.GetValueOrDefault("X-Correlation-Id", context.RequestId.ToString()))</value>
+                    </set-header>
                     <set-header name="Content-Type" exists-action="override">
                         <value>application/json</value>
                     </set-header>
