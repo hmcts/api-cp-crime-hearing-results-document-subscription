@@ -24,7 +24,14 @@ apis = {
   }
 }
 
-# Token exchange to CP prp (CP live directory 77f54315-…): set once amp-cpaccess-consumer-aat has
-# app.read/app.write on spn_amp_api_hrds_publisher in mpd (cpp-terraform-federation-credentials#78)
-# and the mpd publisher client id is known. Until then aat passes the stg token through.
-token_exchange = null
+# Swap the consumer's stg token for a CP live token before calling prp, which trusts CP live tokens only.
+token_exchange = {
+  tenant_id = "77f54315-6dde-4fe7-9e17-74762c3eb096" # CP live (mpd), serves prp
+  audience  = "64659d81-e1ba-40e2-a09e-dc7928ef4ed2" # spn_amp_api_hrds_publisher (mpd)
+  # "<external consumer client ID>" = "<backend-access app client ID>"
+  client_map = {
+    "e5b947ce-a761-4373-a437-2e21447d4808" = "ef4a0734-74dc-463f-80e0-a960cac8054b" # amp-test-external-client (stg) => amp-cpaccess-consumer-aat
+  }
+  # Live directory: never forward an unmapped consumer's stg token to prp; answer 403 instead.
+  reject_unmapped = true
+}
