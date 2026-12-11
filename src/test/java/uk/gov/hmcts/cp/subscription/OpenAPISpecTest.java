@@ -114,9 +114,16 @@ class OpenAPISpecTest {
     }
 
     @Test
+    void correlation_id_parameter_should_be_a_string_not_a_uuid() throws NoSuchMethodException {
+        Method method = SubscriptionApi.class.getMethod(
+                "rotateClientSubscriptionSecret", UUID.class, RotateSecretRequest.class, String.class);
+        assertThat(method.getParameterTypes()[2]).isEqualTo(String.class);
+    }
+
+    @Test
     void rotate_secret_method_should_return_hmac_credentials() throws NoSuchMethodException {
         Method method = SubscriptionApi.class.getMethod(
-                "rotateClientSubscriptionSecret", UUID.class, RotateSecretRequest.class, UUID.class);
+                "rotateClientSubscriptionSecret", UUID.class, RotateSecretRequest.class, String.class);
         ParameterizedType returnType = (ParameterizedType) method.getGenericReturnType();
         assertThat(returnType.getActualTypeArguments()[0]).isEqualTo(HmacCredentials.class);
     }

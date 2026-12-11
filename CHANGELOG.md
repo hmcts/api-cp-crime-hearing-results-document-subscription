@@ -8,5 +8,7 @@
 
 ### Breaking Changes
 
+- **`X-Correlation-Id`**: No longer typed `format: uuid`. The header and parameter now reference a shared `CorrelationId` schema: a string of 32 to 64 characters made of letters, digits, `.`, `_` or `-`. A hyphenated UUID still qualifies, so existing callers are unaffected, but generated clients change the field from `UUID` to `String`. The response header is now marked `required: true`.
+
 - **`EventNotificationPayload`**: Added required `eventType` field (type: `EventType` string). Webhook callback payloads now always include the event type that triggered the notification. Consumers must update their deserialization models to accept this field.
 - **Removed `GET /client-subscriptions/{clientSubscriptionId}/hearing-events/{hearingEventId}`**: Endpoint, its `HearingEventResponse` schema, and its example have been removed. `EventNotificationPayload.hearingEventId` and `EventPayload.payload` remain, with descriptions no longer referencing the removed endpoint.
