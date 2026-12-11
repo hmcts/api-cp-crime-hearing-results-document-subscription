@@ -510,24 +510,29 @@ components:
 
   headers:
     XCorrelationId:
-      description: Correlation identifier for this request/response, used for end-to-end tracing.
+      description: The request's correlation ID, as sent or as set by the gateway
+      required: true
       schema:
-        type: string
-        format: uuid
-        example: "bf931a90-3e3f-4e8e-a8e4-a4ca9ac07830"
+        $ref: '#/components/schemas/CorrelationId'
 
   parameters:
     XCorrelationId:
       name: X-Correlation-Id
       in: header
       required: false
-      description: Optional correlation identifier for end-to-end tracing.
+      description: >-
+        ID that ties this request to its logs. Send your own to trace a call
+        end to end; if you don't, the gateway sets one. Quote it to support.
       schema:
-        type: string
-        format: uuid
-        example: "d679fd61-061f-4440-9623-36280f0807b7"
+        $ref: '#/components/schemas/CorrelationId'
 
   schemas:
+    CorrelationId:
+      type: string
+      description: >-
+        32 to 64 characters: letters, digits, '.', '_' or '-'.
+      example: 3f2b8c1e-7d4a-4e9b-9c61-2a5d0f8e4b17
+
     EventType:
       type: string
       description: |
