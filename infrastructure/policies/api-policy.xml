@@ -1,36 +1,23 @@
 <policies>
     <inbound>
         <base />
-        <choose>
-            <when condition="@(context.Request.Headers.ContainsKey(&quot;Authorization&quot;))">
-                <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Your JWT token failed CNP validation! " output-token-variable-name="extJwt">
-                    <openid-config url="https://login.microsoftonline.com/${tenant_id}/v2.0/.well-known/openid-configuration" />
-                    <audiences>
-                        <audience>${client_id}</audience>
-                    </audiences>
-                    <issuers>
-                        <issuer>https://login.microsoftonline.com/${tenant_id}/v2.0</issuer>
-                    </issuers>
-                    <required-claims>
-                        <claim name="aud" match="any">
-                            <value>${client_id}</value>
-                        </claim>
-                        <claim name="roles" match="any">
-                            <value>app.read</value>
-                        </claim>
-                    </required-claims>
-                </validate-jwt>
-            </when>
-            <otherwise>
-                <return-response>
-                    <set-status code="401" reason="Unauthorized" />
-                    <set-header name="Content-Type" exists-action="override">
-                        <value>application/json</value>
-                    </set-header>
-                    <set-body>{"error":"Missing CNP Authorization header."}</set-body>
-                </return-response>
-            </otherwise>
-        </choose>
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Your JWT token failed CNP validation! " output-token-variable-name="extJwt">
+            <openid-config url="https://login.microsoftonline.com/${tenant_id}/v2.0/.well-known/openid-configuration" />
+            <audiences>
+                <audience>${client_id}</audience>
+            </audiences>
+            <issuers>
+                <issuer>https://login.microsoftonline.com/${tenant_id}/v2.0</issuer>
+            </issuers>
+            <required-claims>
+                <claim name="aud" match="any">
+                    <value>${client_id}</value>
+                </claim>
+                <claim name="roles" match="any">
+                    <value>app.read</value>
+                </claim>
+            </required-claims>
+        </validate-jwt>
 %{ if token_exchange ~}
         <!-- Token exchange (shared fragment from shared-platform-services-infra): swap the validated external token for a backend token. -->
         <set-variable name="tokenExchangeTenantId" value="${token_exchange_tenant_id}" />
