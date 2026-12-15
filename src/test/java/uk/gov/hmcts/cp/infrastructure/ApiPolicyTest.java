@@ -45,6 +45,12 @@ class ApiPolicyTest {
         assertThat(policy.getElementsByTagName("return-response").getLength()).isZero();
     }
 
+    @Test
+    void inbound_should_rate_limit_before_validating_the_token_so_an_unauthenticated_flood_is_cheap() {
+        final List<String> tags = childrenOf("inbound").stream().map(Element::getTagName).toList();
+        assertThat(tags.indexOf("rate-limit-by-key")).isLessThan(tags.indexOf("validate-jwt"));
+    }
+
     private Element sectionNamed(final String name) {
         return (Element) policy.getElementsByTagName(name).item(0);
     }
