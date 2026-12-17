@@ -80,11 +80,12 @@ jobs:
             env_name="${env_name#infrastructure/}"
             env_upper="$(echo "$env_name" | tr '[:lower:]-' '[:upper:]_')"
 
+            # prod is applied by terraform-release.yaml when a release is published, not here.
             if [ "$env_name" = "prod" ]; then
-              storage_var="TFSTATE_STORAGE_ACCOUNT_PROD"
-            else
-              storage_var="TFSTATE_STORAGE_ACCOUNT_NONPROD"
+              continue
             fi
+
+            storage_var="TFSTATE_STORAGE_ACCOUNT_NONPROD"
 
             item="$(jq -nc \
               --arg environment "$env_name" \
