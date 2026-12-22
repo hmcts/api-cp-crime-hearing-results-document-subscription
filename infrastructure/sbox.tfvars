@@ -32,5 +32,6 @@ token_exchange = {
   # "<external consumer client ID>" = "<backend-access app client ID>"
   client_map = {
     "378a2954-c99b-4f8d-a35b-e0e70ecd3ea5" = "6e2b811a-29f0-40a3-9af8-2ad42c62d0cd" # amp-test-external-client => amp-cpaccess-consumer-poc-sbox
+    "e00d965d-b6f6-4e9a-8310-a45d3afd35ff" = "8907e6a8-bde5-471b-bbf4-5116e51e503e" # amp-hmpps-client => amp-cpaccess-hmpps-sbox
   }
 }
