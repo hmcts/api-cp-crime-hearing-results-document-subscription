@@ -1,6 +1,9 @@
 api_mgmt_rg   = "rg-sps-platform-sbox"
 api_mgmt_name = "sps-api-mgmt-sbox"
 
+# Where consumer subscription keys are stored (subscriptions.tf).
+subscription_key_vault_name = "kvspsplatformsbox"
+
 apim_product = {
   name                          = "cp-crime-hearing-results"
   subscription_required         = true
@@ -21,6 +24,8 @@ apis = {
     service_host      = "ccp-marketplace.dev.nl.cjscp"
     service_path      = "/hrds"
     revision          = "1"
+    # One API-scoped subscription per consumer, key stored in kvspsplatformsbox.
+    consumers = ["amp-hmpps-client"]
   }
 }
 

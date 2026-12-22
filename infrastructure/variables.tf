@@ -89,7 +89,29 @@ variable "apis" {
     protocols             = optional(list(string), ["https"])
     subscription_required = optional(bool, true)
     api_type              = optional(string, "http")
+    # Consumers that get an API-scoped APIM subscription; each key is stored in Key Vault.
+    consumers = optional(list(string), [])
   }))
+
+  validation {
+    condition = alltrue(flatten([
+      for api_key, api in var.apis : [
+        for consumer in api.consumers : can(regex("^[0-9A-Za-z-]{1,90}$", "${api_key}-${consumer}"))
+      ]
+    ]))
+    error_message = "API keys and consumer names may only contain letters, digits and hyphens (used in Key Vault secret names)."
+  }
+}
+
+variable "subscription_key_vault_name" {
+  type        = string
+  description = "Key Vault (in api_mgmt_rg) where API subscription keys are stored as secrets. Required when any API has consumers."
+  default     = null
+
+  validation {
+    condition     = var.subscription_key_vault_name != null || alltrue([for api in values(var.apis) : length(api.consumers) == 0])
+    error_message = "subscription_key_vault_name must be set when any API has consumers."
+  }
 }
 
 variable "token_exchange" {
