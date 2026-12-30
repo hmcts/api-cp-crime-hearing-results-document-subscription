@@ -62,11 +62,21 @@ resource "azurerm_api_management_api_policy" "api_policy" {
     client_id = var.entra_client_id
 
     # Token exchange through the shared token-exchange fragment (see variables.tf). Off when null.
-    token_exchange                 = var.token_exchange != null
-    token_exchange_tenant_id       = try(var.token_exchange.tenant_id, "")
-    token_exchange_audience        = try(var.token_exchange.audience, "")
-    token_exchange_client_map      = try(var.token_exchange.client_map, {})
-    token_exchange_reject_unmapped = try(var.token_exchange.reject_unmapped, false)
+    token_exchange           = var.token_exchange != null
+    token_exchange_tenant_id = try(var.token_exchange.tenant_id, "")
+    token_exchange_audience  = try(var.token_exchange.audience, "")
+    # A call with the wrong subscription key counts as unmapped, so require_own_key always rejects unmapped calls.
+    token_exchange_reject_unmapped = try(var.token_exchange.reject_unmapped || var.token_exchange.require_own_key, false)
+    token_exchange_require_own_key = try(var.token_exchange.require_own_key, false)
+    # Matched on the subscription's ID, not its name: a name is only a label that anyone creating a
+    # subscription can choose. Empty when the client has no subscription to this API, which matches no call.
+    token_exchange_clients = [
+      for name, client in try(var.token_exchange.clients, {}) : {
+        amp_client_id_ext_entra = client.amp_client_id_ext_entra
+        amp_client_id_cnp_entra = client.amp_client_id_cnp_entra
+        subscription_id         = try(azurerm_api_management_subscription.api_subscriptions["${name}:${each.key}"].subscription_id, "")
+      }
+    ]
   })
 
   depends_on = [module.apis]

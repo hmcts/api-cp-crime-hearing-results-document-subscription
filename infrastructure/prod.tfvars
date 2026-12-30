@@ -28,10 +28,16 @@ apis = {
 token_exchange = {
   tenant_id = "77f54315-6dde-4fe7-9e17-74762c3eb096" # CP live (mpd), serves prd
   audience  = "64659d81-e1ba-40e2-a09e-dc7928ef4ed2" # spn_amp_api_hrds_publisher (mpd)
-  # "<external consumer client ID>" = "<backend-access app client ID>"
-  client_map = {
-    "d932c612-2739-4852-911d-d02bec443e2a" = "c646f422-3667-4e7b-b21d-093a6c73c207" # amp-test-external-client (prod) => amp-cpaccess-consumer-prod
+  clients = {
+    amp-test-external-client = {
+      amp_client_id_ext_entra = "d932c612-2739-4852-911d-d02bec443e2a" # prod
+      amp_client_id_cnp_entra = "c646f422-3667-4e7b-b21d-093a6c73c207"
+      cp_access_app_name      = "amp-cpaccess-consumer-prod"
+    }
   }
+  # No per-client subscriptions here yet. Add consumers and subscription_key_vault_name, give clients
+  # their keys, then remove this line.
+  require_own_key = false
   # Live directory: never forward an unmapped consumer's prod token to prd; answer 403 instead.
   reject_unmapped = true
 }

@@ -67,6 +67,29 @@ Authentication uses OpenID Connect — no passwords or secrets are stored.
 
 ---
 
+## Clients and subscription keys
+
+A client is listed once per environment, in `token_exchange.clients`, keyed by its name. The same
+name goes in the `consumers` list of each API it may call, which creates its subscription and stores
+the key in Key Vault.
+
+Each client has two IDs: `amp_client_id_ext_entra` (its app in AMP's external Entra, which it calls APIM
+with) and `amp_client_id_cnp_entra` (its app in CNP's Entra, which APIM uses to call Common Platform
+for it). `cp_access_app_name` is the name of that second app.
+
+With `require_own_key = true` (the default) a call is only accepted when the token's client ID and
+the subscription key belong to the same client. Anything else gets 403: another client's key, a
+product key, or a client that is not listed. `terraform plan` fails if `clients` and `consumers` do
+not list the same names.
+
+To turn it on in an environment that has `require_own_key = false`:
+
+1. Set `subscription_key_vault_name` and add the clients to `consumers`, then apply.
+2. Give each client its own key and confirm they are using it.
+3. Remove `require_own_key = false`.
+
+---
+
 ## Running locally
 
 ```bash

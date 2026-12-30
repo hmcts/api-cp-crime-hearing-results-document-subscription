@@ -50,8 +50,6 @@ resource "azurerm_api_management_subscription" "api_subscriptions" {
   user_id             = data.azurerm_api_management_user.shared_subscriptions[0].id
   state               = "active"
   allow_tracing       = false
-
-  depends_on = [azurerm_api_management_api_policy.api_policy]
 }
 
 resource "azurerm_key_vault_secret" "api_subscription_keys" {
