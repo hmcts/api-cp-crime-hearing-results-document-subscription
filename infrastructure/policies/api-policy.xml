@@ -23,17 +23,18 @@
         <!-- Token exchange (shared fragment from shared-platform-services-infra): swap the validated external token for a backend token. -->
         <set-variable name="tokenExchangeTenantId" value="${token_exchange_tenant_id}" />
         <set-variable name="tokenExchangeAudience" value="${token_exchange_audience}" />
-%{ if length(token_exchange_client_map) > 0 ~}
-        <!-- This API's consumers: external client ID (azp) => that consumer's backend-access app. -->
+%{ if length(token_exchange_clients) > 0 ~}
+        <!-- This API's clients: external client ID (azp) => that client's backend-access app. With require_own_key, only when called with that client's own subscription key. -->
         <choose>
-%{ for ext_client_id, app_id in token_exchange_client_map ~}
-            <when condition="@(((Jwt)context.Variables[&quot;extJwt&quot;]).Claims.GetValueOrDefault(&quot;azp&quot;, &quot;&quot;) == &quot;${ext_client_id}&quot;)">
-                <set-variable name="tokenExchangeAppId" value="${app_id}" />
+%{ for client in token_exchange_clients ~}
+            <when condition="@(((Jwt)context.Variables[&quot;extJwt&quot;]).Claims.GetValueOrDefault(&quot;azp&quot;, &quot;&quot;) == &quot;${client.amp_client_id}&quot;%{ if token_exchange_require_own_key } &amp;&amp; context.Subscription?.Id == &quot;${client.subscription_id}&quot;%{ endif })">
+                <set-variable name="tokenExchangeAppId" value="${client.producer_client_id}" />
             </when>
 %{ endfor ~}
         </choose>
 %{ endif ~}
 %{ if token_exchange_reject_unmapped ~}
+        <!-- No match above: the token-exchange fragment answers 403. -->
         <set-variable name="tokenExchangeRejectUnmapped" value="@(true)" />
 %{ endif ~}
         <!-- The cache policies stay here: cache-lookup-value is not supported inside a policy fragment. -->

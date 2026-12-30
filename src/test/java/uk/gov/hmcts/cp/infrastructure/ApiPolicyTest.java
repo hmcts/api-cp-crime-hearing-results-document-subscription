@@ -51,6 +51,23 @@ class ApiPolicyTest {
         assertThat(tags.indexOf("rate-limit-by-key")).isLessThan(tags.indexOf("validate-jwt"));
     }
 
+    @Test
+    void every_client_mapping_should_check_the_token_and_the_subscription_when_own_keys_are_required() {
+        final NodeList variables = policy.getElementsByTagName("set-variable");
+        final List<String> conditions = new ArrayList<>();
+        for (int i = 0; i < variables.getLength(); i++) {
+            final Element variable = (Element) variables.item(i);
+            if ("tokenExchangeAppId".equals(variable.getAttribute("name"))) {
+                conditions.add(((Element) variable.getParentNode()).getAttribute("condition"));
+            }
+        }
+
+        assertThat(conditions).hasSize(1);
+        assertThat(conditions.getFirst())
+                .contains("\"azp\"", "== \"${client.amp_client_id}\"")
+                .contains("%{ if token_exchange_require_own_key } && context.Subscription?.Id == \"${client.subscription_id}\"%{ endif }");
+    }
+
     private Element sectionNamed(final String name) {
         return (Element) policy.getElementsByTagName(name).item(0);
     }

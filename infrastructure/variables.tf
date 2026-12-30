@@ -125,19 +125,46 @@ variable "token_exchange" {
     tenant_id = string
     # Client ID of the backend API's app; the token is requested for "<audience>/.default".
     audience = string
-    # This API's consumers: external client ID (the token's azp) => that consumer's backend-access app client ID.
-    client_map = optional(map(string), {})
-    # true: a consumer missing from client_map gets 403. false: its request is forwarded unchanged,
-    # with the external token.
+    # The only place a client's IDs are listed. Keyed by client name, the same name used in an API's consumers.
+    clients = optional(map(object({
+      # Client ID of the client's app in AMP's tenant (external-entra-id): the azp of the token it calls APIM with.
+      amp_client_id = string
+      # Client ID of the client's app in the producer's tenant (its CP-access app). APIM exchanges the
+      # token for one issued to this app before calling the backend.
+      producer_client_id = string
+    })), {})
+    # true: every client must call with its own subscription key; any other call gets 403, including
+    # from clients missing from clients. Set false only until an environment's clients have their own keys.
+    require_own_key = optional(bool, true)
+    # Only matters when require_own_key is false. true: a client missing from clients gets 403.
+    # false: its request is forwarded unchanged, with the external token.
     reject_unmapped = optional(bool, false)
   })
   default = null
 
   validation {
-    condition = var.token_exchange == null || alltrue(concat(
-      [for id in [try(var.token_exchange.tenant_id, ""), try(var.token_exchange.audience, "")] : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id))],
-      [for k, v in try(var.token_exchange.client_map, {}) : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", k)) && can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", v))]
-    ))
-    error_message = "token_exchange tenant_id, audience and every client_map key and value must be lower-case GUIDs."
+    condition = var.token_exchange == null || alltrue([
+      for id in concat(
+        [try(var.token_exchange.tenant_id, ""), try(var.token_exchange.audience, "")],
+        flatten([for client in values(try(var.token_exchange.clients, {})) : [client.amp_client_id, client.producer_client_id]])
+      ) : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id))
+    ])
+    error_message = "token_exchange tenant_id, audience and every client's amp_client_id and producer_client_id must be lower-case GUIDs."
+  }
+
+  validation {
+    condition = (
+      length(distinct([for client in values(try(var.token_exchange.clients, {})) : client.amp_client_id])) ==
+      length(try(var.token_exchange.clients, {}))
+    )
+    error_message = "Each token_exchange client must have a different amp_client_id."
+  }
+
+  # Otherwise the policy would refuse every call from the missing client.
+  validation {
+    condition = !try(var.token_exchange.require_own_key, false) || (
+      sort(distinct(flatten([for api in values(var.apis) : api.consumers]))) == sort(keys(try(var.token_exchange.clients, {})))
+    )
+    error_message = "With token_exchange require_own_key, every client must be a consumer of at least one API, and every consumer must be listed in clients."
   }
 }
