@@ -73,6 +73,10 @@ A client is listed once per environment, in `token_exchange.clients`, keyed by i
 name goes in the `consumers` list of each API it may call, which creates its subscription and stores
 the key in Key Vault.
 
+Each client has two IDs: `amp_client_id_ext_entra` (its app in AMP's external Entra, which it calls APIM
+with) and `amp_client_id_cnp_entra` (its app in CNP's Entra, which APIM uses to call Common Platform
+for it). `cp_access_app_name` is the name of that second app.
+
 With `require_own_key = true` (the default) a call is only accepted when the token's client ID and
 the subscription key belong to the same client. Anything else gets 403: another client's key, a
 product key, or a client that is not listed. `terraform plan` fails if `clients` and `consumers` do

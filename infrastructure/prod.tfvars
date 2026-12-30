@@ -30,8 +30,9 @@ token_exchange = {
   audience  = "64659d81-e1ba-40e2-a09e-dc7928ef4ed2" # spn_amp_api_hrds_publisher (mpd)
   clients = {
     amp-test-external-client = {
-      amp_client_id      = "d932c612-2739-4852-911d-d02bec443e2a" # prod
-      producer_client_id = "c646f422-3667-4e7b-b21d-093a6c73c207" # amp-cpaccess-consumer-prod
+      amp_client_id_ext_entra = "d932c612-2739-4852-911d-d02bec443e2a" # prod
+      amp_client_id_cnp_entra = "c646f422-3667-4e7b-b21d-093a6c73c207"
+      cp_access_app_name      = "amp-cpaccess-consumer-prod"
     }
   }
   # No per-client subscriptions here yet. Add consumers and subscription_key_vault_name, give clients

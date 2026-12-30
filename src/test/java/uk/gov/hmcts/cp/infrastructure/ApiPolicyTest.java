@@ -64,7 +64,7 @@ class ApiPolicyTest {
 
         assertThat(conditions).hasSize(1);
         assertThat(conditions.getFirst())
-                .contains("\"azp\"", "== \"${client.amp_client_id}\"")
+                .contains("\"azp\"", "== \"${client.amp_client_id_ext_entra}\"")
                 .contains("%{ if token_exchange_require_own_key } && context.Subscription?.Id == \"${client.subscription_id}\"%{ endif }");
     }
 

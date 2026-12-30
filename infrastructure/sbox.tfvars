@@ -36,12 +36,14 @@ token_exchange = {
   audience  = "bff71afb-9651-445e-bec7-158796787815" # spn_amp_api_hrds_publisher (mdv)
   clients = {
     amp-test-external-client = {
-      amp_client_id      = "378a2954-c99b-4f8d-a35b-e0e70ecd3ea5"
-      producer_client_id = "6e2b811a-29f0-40a3-9af8-2ad42c62d0cd" # amp-cpaccess-consumer-poc-sbox
+      amp_client_id_ext_entra = "378a2954-c99b-4f8d-a35b-e0e70ecd3ea5"
+      amp_client_id_cnp_entra = "6e2b811a-29f0-40a3-9af8-2ad42c62d0cd"
+      cp_access_app_name      = "amp-cpaccess-consumer-poc-sbox"
     }
     amp-hmpps-client = {
-      amp_client_id      = "e00d965d-b6f6-4e9a-8310-a45d3afd35ff"
-      producer_client_id = "8907e6a8-bde5-471b-bbf4-5116e51e503e" # amp-cpaccess-hmpps-sbox
+      amp_client_id_ext_entra = "e00d965d-b6f6-4e9a-8310-a45d3afd35ff"
+      amp_client_id_cnp_entra = "8907e6a8-bde5-471b-bbf4-5116e51e503e"
+      cp_access_app_name      = "amp-cpaccess-hmpps-sbox"
     }
   }
   # Every client must call with its own subscription key (see consumers above), otherwise it gets 403.

@@ -127,11 +127,14 @@ variable "token_exchange" {
     audience = string
     # The only place a client's IDs are listed. Keyed by client name, the same name used in an API's consumers.
     clients = optional(map(object({
-      # Client ID of the client's app in AMP's tenant (external-entra-id): the azp of the token it calls APIM with.
-      amp_client_id = string
-      # Client ID of the client's app in the producer's tenant (its CP-access app). APIM exchanges the
+      # Client ID of the client's app in AMP's external Entra tenant (external-entra-id): the azp of the
+      # token it calls APIM with.
+      amp_client_id_ext_entra = string
+      # Client ID of the client's app in CNP's Entra tenant (central-app-registration). APIM exchanges the
       # token for one issued to this app before calling the backend.
-      producer_client_id = string
+      amp_client_id_cnp_entra = string
+      # Name of that CNP Entra app, showing the consumer and environment. Must end in this environment's name.
+      cp_access_app_name = string
     })), {})
     # true: every client must call with its own subscription key; any other call gets 403, including
     # from clients missing from clients. Set false only until an environment's clients have their own keys.
@@ -146,18 +149,27 @@ variable "token_exchange" {
     condition = var.token_exchange == null || alltrue([
       for id in concat(
         [try(var.token_exchange.tenant_id, ""), try(var.token_exchange.audience, "")],
-        flatten([for client in values(try(var.token_exchange.clients, {})) : [client.amp_client_id, client.producer_client_id]])
+        flatten([for client in values(try(var.token_exchange.clients, {})) : [client.amp_client_id_ext_entra, client.amp_client_id_cnp_entra]])
       ) : can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id))
     ])
-    error_message = "token_exchange tenant_id, audience and every client's amp_client_id and producer_client_id must be lower-case GUIDs."
+    error_message = "token_exchange tenant_id, audience and every client's amp_client_id_ext_entra and amp_client_id_cnp_entra must be lower-case GUIDs."
   }
 
   validation {
     condition = (
-      length(distinct([for client in values(try(var.token_exchange.clients, {})) : client.amp_client_id])) ==
+      length(distinct([for client in values(try(var.token_exchange.clients, {})) : client.amp_client_id_ext_entra])) ==
       length(try(var.token_exchange.clients, {}))
     )
-    error_message = "Each token_exchange client must have a different amp_client_id."
+    error_message = "Each token_exchange client must have a different amp_client_id_ext_entra."
+  }
+
+  # Catches a client copied from another environment's tfvars.
+  validation {
+    condition = alltrue([
+      for client in values(try(var.token_exchange.clients, {})) :
+      endswith(client.cp_access_app_name, "-${trimprefix(var.api_mgmt_name, "sps-api-mgmt-")}")
+    ])
+    error_message = "Each token_exchange client's cp_access_app_name must end in this environment's name, for example -sbox."
   }
 
   # Otherwise the policy would refuse every call from the missing client.
